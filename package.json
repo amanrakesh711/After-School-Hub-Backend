@@ -1,0 +1,25 @@
+{
+  "name": "after-school-hub-backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amanrakesh711/After-School-Hub-Backend.git"
+  },
+  "keywords": [],
+  "author": "Aman Rakesh",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/amanrakesh711/After-School-Hub-Backend/issues"
+  },
+  "homepage": "https://github.com/amanrakesh711/After-School-Hub-Backend#readme",
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongodb": "^7.9.1"
+  }
+}
