@@ -44,6 +44,22 @@ app.get('/', (req, res) => {
     res.send('After School Hub API is running. Try /lessons');
 });
 
+// GET all lessons from the database
+app.get('/lessons', async (req, res, next) => {
+    try {
+        const lessons = await db.collection('lessons').find({}).toArray();
+        res.json(lessons);
+    } catch (error) {
+        next(error);
+    }
+});
+
+// Error handler: catches errors from the routes
+app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+});
+
 // Start the server 
 async function startServer() {
     try {
