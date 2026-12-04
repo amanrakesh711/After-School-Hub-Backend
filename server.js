@@ -54,6 +54,23 @@ app.get('/lessons', async (req, res, next) => {
     }
 });
 
+// POST a new order to the database
+app.post('/orders', async (req, res, next) => {
+    try {
+        const order = req.body;
+
+        // check the order has a name, phone and at least one lesson
+        if (!order.name || !order.phone || !Array.isArray(order.lessons) || order.lessons.length === 0) {
+            return res.status(400).json({ error: 'Name, phone and at least one lesson are required' });
+        }
+
+        const result = await db.collection('orders').insertOne(order);
+        res.status(201).json({ msg: 'Order saved', insertedId: result.insertedId });
+    } catch (error) {
+        next(error);
+    }
+});
+
 // Error handler: catches errors from the routes
 app.use((err, req, res, next) => {
     console.error(err);
