@@ -1,8 +1,11 @@
-// Load Express
+// Load Express and MongoDb driver
 const express = require('express');
+const { MongoClient, ObjectId } = require('mongodb');
 
 // Create the Express app
 const app = express();
+const client = new MongoClient(process.env.MONGODB_URI);
+let db;
 
 // Read JSON sent in the body of a request (needed for POST and PUT later)
 app.use(express.json());
@@ -25,7 +28,19 @@ app.get('/', (req, res) => {
 });
 
 // Start the server 
-const port = process.env.PORT || 3000;
-app.listen(port, () => {
-    console.log(`Server running on port ${port}`);
-});
+async function startServer() {
+    try {
+        await client.connect();
+        console.log('Connected to MongoDB');
+        db = client.db('afterschoolhub');
+
+        const port = process.env.PORT || 3000;
+        app.listen(port, () => {
+            console.log(`Server running on port ${port}`);
+        });
+    } catch (error) {
+        console.error('MongoDB connection failed:', error);
+    }
+}
+
+startServer();
