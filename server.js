@@ -1,6 +1,7 @@
-// Load Express and MongoDb driver
+// Load Express, MongoDb driver and path
 const express = require('express');
 const { MongoClient, ObjectId } = require('mongodb');
+const path = require('path');
 
 // Create the Express app
 const app = express();
@@ -28,6 +29,14 @@ app.use((req, res, next) => {
         return res.sendStatus(200);
     }
     next();
+});
+
+// Send the image if it's in the images folder
+app.use('/images', express.static(path.resolve(__dirname, 'images')));
+
+// If the image doesn't exist, send an error message
+app.use('/images', (req, res) => {
+    res.status(404).json({ error: 'Image not found' });
 });
 
 // Message showing the server is running
