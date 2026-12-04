@@ -7,6 +7,14 @@ const app = express();
 const client = new MongoClient(process.env.MONGODB_URI);
 let db;
 
+// Logger Middleware
+function logger(req, res, next) {
+    console.log(`${new Date().toISOString()} ${req.method} ${req.url}`);
+    next();
+}
+
+app.use(logger);
+
 // Read JSON sent in the body of a request (needed for POST and PUT later)
 app.use(express.json());
 
