@@ -54,12 +54,39 @@ app.get('/lessons', async (req, res, next) => {
     }
 });
 
+// Search lessons by topic, location, price or space
+app.get('/search', async (req, res, next) => {
+    try {
+        // Get the search text from the url
+        const searchText = (req.query.q || '').trim().toLowerCase();
+
+        const lessons = await db.collection('lessons').find({}).toArray();
+
+        // If search is empty, return all lessons
+        if (searchText === '') {
+            return res.json(lessons);
+        }
+
+        // Only keep lessons that match the search text
+        const results = lessons.filter(lesson =>
+            lesson.topic.toLowerCase().includes(searchText) ||
+            lesson.location.toLowerCase().includes(searchText) ||
+            String(lesson.price).includes(searchText) ||
+            String(lesson.space).includes(searchText)
+        );
+
+        res.json(results);
+    } catch (error) {
+        next(error);
+    }
+});
+
 // POST a new order to the database
 app.post('/orders', async (req, res, next) => {
     try {
         const order = req.body;
 
-        // check the order has a name, phone and at least one lesson
+        // Check the order has a name, phone and at least one lesson
         if (!order.name || !order.phone || !Array.isArray(order.lessons) || order.lessons.length === 0) {
             return res.status(400).json({ error: 'Name, phone and at least one lesson are required' });
         }
@@ -74,7 +101,7 @@ app.post('/orders', async (req, res, next) => {
 // PUT: update any field of a lesson by its id
 app.put('/lessons/:id', async (req, res, next) => {
     try {
-        // check if the id is a valid MongoDB ObjectId
+        // Check if the id is a valid MongoDB ObjectId
         if (!ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ error: 'Invalid lesson id' });
         }
@@ -84,7 +111,7 @@ app.put('/lessons/:id', async (req, res, next) => {
             { $set: req.body }
         );
 
-        // error message if no lesson had that id
+        // Error message if no lesson had that id
         if (result.matchedCount === 0) {
             return res.status(404).json({ error: 'Lesson not found' });
         }
