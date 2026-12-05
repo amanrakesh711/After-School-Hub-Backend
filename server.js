@@ -71,6 +71,30 @@ app.post('/orders', async (req, res, next) => {
     }
 });
 
+// PUT: update any field of a lesson by its id
+app.put('/lessons/:id', async (req, res, next) => {
+    try {
+        // check if the id is a valid MongoDB ObjectId
+        if (!ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ error: 'Invalid lesson id' });
+        }
+
+        const result = await db.collection('lessons').updateOne(
+            { _id: new ObjectId(req.params.id) },
+            { $set: req.body }
+        );
+
+        // error message if no lesson had that id
+        if (result.matchedCount === 0) {
+            return res.status(404).json({ error: 'Lesson not found' });
+        }
+
+        res.json({ msg: 'Lesson updated' });
+    } catch (error) {
+        next(error);
+    }
+});
+
 // Error handler: catches errors from the routes
 app.use((err, req, res, next) => {
     console.error(err);
