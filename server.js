@@ -81,6 +81,44 @@ app.get('/search', async (req, res, next) => {
     }
 });
 
+// Get all teachers
+app.get('/teachers', async (req, res, next) => {
+    try {
+        const teachers = await db.collection('teachers').find({}).toArray();
+        res.json(teachers);
+    } catch (error) {
+        next(error);
+    }
+});
+
+// Get all the lessons taught by one teacher
+app.get('/teachers/:id/lessons', async (req, res, next) => {
+    try {
+        if (!ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ error: 'Invalid teacher id' });
+        }
+
+        // Find the teacher
+        const teacher = await db.collection('teachers').findOne({
+            _id: new ObjectId(req.params.id)
+        });
+
+        if (!teacher) {
+            return res.status(404).json({ error: 'Teacher not found' });
+        }
+
+        // Turn the teacher's lesson ids into ObjectIds and find those lessons
+        const lessonIds = teacher.lessonIDs.map(id => new ObjectId(id));
+        const lessons = await db.collection('lessons').find({
+            _id: { $in: lessonIds }
+        }).toArray();
+
+        res.json(lessons);
+    } catch (error) {
+        next(error);
+    }
+});
+
 // POST a new order to the database
 app.post('/orders', async (req, res, next) => {
     try {
