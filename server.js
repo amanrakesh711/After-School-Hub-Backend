@@ -119,6 +119,40 @@ app.get('/teachers/:id/lessons', async (req, res, next) => {
     }
 });
 
+// Get the number of spaces bought for one lesson
+app.get('/enrolment/:lessonid', async (req, res, next) => {
+    try {
+        const lessonId = req.params.lessonid;
+
+        if (!ObjectId.isValid(lessonId)) {
+            return res.status(400).json({ error: 'Invalid lesson id' });
+        }
+
+        // Check the lesson exists
+        const lesson = await db.collection('lessons').findOne({ _id: new ObjectId(lessonId) });
+        if (!lesson) {
+            return res.status(404).json({ error: 'Lesson not found' });
+        }
+
+        // Find every order that includes this lesson
+        const orders = await db.collection('orders').find({ 'lessons.lessonID': lessonId }).toArray();
+
+        // add up the spaces bought for this lesson
+        let enrolment = 0;
+        for (const order of orders) {
+            for (const item of order.lessons) {
+                if (item.lessonID === lessonId) {
+                    enrolment += item.spaces;
+                }
+            }
+        }
+
+        res.json({ lessonID: lessonId, topic: lesson.topic, enrolment: enrolment });
+    } catch (error) {
+        next(error);
+    }
+});
+
 // POST a new order to the database
 app.post('/orders', async (req, res, next) => {
     try {
