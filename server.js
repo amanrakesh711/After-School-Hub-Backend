@@ -1,22 +1,22 @@
-// Load Express, MongoDb driver and path
+// Load Express, MongoDB driver and path
 const express = require('express');
 const { MongoClient, ObjectId } = require('mongodb');
 const path = require('path');
 
 // Create the Express app
-const app = express();
-const client = new MongoClient(process.env.MONGODB_URI);
-let db;
+const app = express();      // The server
+const client = new MongoClient(process.env.MONGODB_URI);        // Connection to MongoDB
+let db;     // Set once connected
 
-// Logger Middleware
+// Logger Middleware: prints the time, method and URL of every request
 function logger(req, res, next) {
     console.log(`${new Date().toISOString()} ${req.method} ${req.url}`);
-    next();
+    next();     // Without this, the request would hang forever
 }
 
 app.use(logger);
 
-// Read JSON sent in the body of a request (needed for POST and PUT later)
+// Read JSON sent in the body of POST and PUT requests
 app.use(express.json());
 
 // CORS: allow the front-end to call this server
@@ -25,6 +25,7 @@ app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,OPTIONS,POST,PUT,DELETE');
     res.setHeader('Access-Control-Allow-Headers', 'Origin, Accept, X-Requested-With, Content-Type');
 
+    // Answer the browser's preflight (OPTIONS) request straight away
     if (req.method === 'OPTIONS') {
         return res.sendStatus(200);
     }
@@ -94,15 +95,17 @@ app.get('/teachers', async (req, res, next) => {
 // Get all the lessons taught by one teacher
 app.get('/teachers/:id/lessons', async (req, res, next) => {
     try {
+        // Error message if the id is not a valid MongoDB ObjectId
         if (!ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ error: 'Invalid teacher id' });
         }
 
         // Find the teacher
         const teacher = await db.collection('teachers').findOne({
-            _id: new ObjectId(req.params.id)
+            _id: new ObjectId(req.params.id)        // Converts text from the URL into MongoDB ObjectId
         });
 
+        // Error message if no teacher has that id
         if (!teacher) {
             return res.status(404).json({ error: 'Teacher not found' });
         }
@@ -122,8 +125,9 @@ app.get('/teachers/:id/lessons', async (req, res, next) => {
 // Get the number of spaces bought for one lesson
 app.get('/enrolment/:lessonid', async (req, res, next) => {
     try {
-        const lessonId = req.params.lessonid;
+        const lessonId = req.params.lessonid;       // Get the lesson id from the URL
 
+        // Error message if lessonId is not a valid MongoDB ObjectId
         if (!ObjectId.isValid(lessonId)) {
             return res.status(400).json({ error: 'Invalid lesson id' });
         }
@@ -137,7 +141,7 @@ app.get('/enrolment/:lessonid', async (req, res, next) => {
         // Find every order that includes this lesson
         const orders = await db.collection('orders').find({ 'lessons.lessonID': lessonId }).toArray();
 
-        // add up the spaces bought for this lesson
+        // Add up the spaces bought for this lesson
         let enrolment = 0;
         for (const order of orders) {
             for (const item of order.lessons) {
@@ -163,6 +167,7 @@ app.post('/orders', async (req, res, next) => {
             return res.status(400).json({ error: 'Name, phone and at least one lesson are required' });
         }
 
+        // Saves the order as a new document in the orders collection (insertOne(order))
         const result = await db.collection('orders').insertOne(order);
         res.status(201).json({ msg: 'Order saved', insertedId: result.insertedId });
     } catch (error) {
@@ -173,14 +178,15 @@ app.post('/orders', async (req, res, next) => {
 // PUT: update any field of a lesson by its id
 app.put('/lessons/:id', async (req, res, next) => {
     try {
-        // Check if the id is a valid MongoDB ObjectId
+        // Error message if the id is not a valid MongoDB ObjectId
         if (!ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ error: 'Invalid lesson id' });
         }
 
+        // Update the lesson with the new values sent in the request
         const result = await db.collection('lessons').updateOne(
-            { _id: new ObjectId(req.params.id) },
-            { $set: req.body }
+            { _id: new ObjectId(req.params.id) },       // Which lesson to update
+            { $set: req.body }      // What to change
         );
 
         // Error message if no lesson had that id
@@ -203,10 +209,12 @@ app.use((err, req, res, next) => {
 // Start the server 
 async function startServer() {
     try {
+        // Connects to MongoDB first
         await client.connect();
         console.log('Connected to MongoDB');
         db = client.db('afterschoolhub');
 
+        // Listens on Render's port (10000), or 3000 locally 
         const port = process.env.PORT || 3000;
         app.listen(port, () => {
             console.log(`Server running on port ${port}`);
